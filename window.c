@@ -1,6 +1,6 @@
 /*!\file window.c 
  * \brief Utilisation du raster DIY comme pipeline de rendu 3D. Cet
- * exemple montre l'affichage d'une grille de cubes.
+ * exemple montre l'affichage d'une laby de cubes.
  * \author Farès BELHADJ, amsi@up8.edu
  * \date December 02, 2021.
  */
@@ -25,49 +25,27 @@ static void keyd(int keycode);
 static void keyu(int keycode);
 static void sortie(void);
 
+
 /*!\brief une surface représentant un cube */
 static surface_t * _cube = NULL;
+static surface_t * _cube1 = NULL;
+static surface_t * _cube2 = NULL;
 static float _cubeSize = 3.0f;
 
+static surface_t *_sphere = NULL;
+
 /* des variable d'états pour activer/désactiver des options de rendu */
-static int _use_tex = 1, _use_color = 1, _use_lighting = 1;
-
-
-/* on créé une grille de positions où il y aura des cubes */
-static int _grille[] = {
-  1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-  1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
-  1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1,
-  1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1,
-  1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1,
-  1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
-  1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1,
-  1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
-  1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1,
-  0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0,
-  1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1,
-  1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
-  1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1,
-  1, 0, 0, 0, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 0, 0, 0, 1,
-  1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1,
-  1, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 1, 1,
-  1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1,
-  1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 
-  1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1,
-  1, 0, 1, 1, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 1,
-  1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
-  1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-};
-
-static int _grilleW = 23;
-static int _grilleH = 23;
+static int _use_tex = 0, _use_color = 1, _use_lighting = 1;
 
 typedef struct perso_t perso_t;
 struct perso_t {
   float x, y, z;
 };
 
-perso_t _hero = { -10.0f, 0.0f, 0.0f };
+perso_t _enemy = { -4.0f, -20.0f, -9.5f };
+perso_t _enemy1 = { 0.0f, -20.0f, -9.5f };
+perso_t _enemy2 = { 4.0f, -20.0f, -9.5f};
+perso_t _pacman = {-10.0f, 0.0f, 0.0f};
 
 enum {
   VK_RIGHT = 0,
@@ -80,6 +58,37 @@ enum {
 
 /* clavier virtuel */
 int _vkeyboard[VK_SIZEOF] = {0, 0, 0, 0};
+
+static int _labyW = 23;
+static int _labyH = 23;
+/* on créé une laby de positions où il y aura des cubes */
+static int _laby[] = {
+  1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+  1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
+  1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1,
+  1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1,
+  1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1,
+  1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
+  1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1,
+  1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
+  1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1,
+  1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1,
+  1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1,
+  1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
+  1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1,
+  1, 0, 0, 0, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 0, 0, 0, 1,
+  1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1,
+  1, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 1, 1,
+  1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1,
+  1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 
+  1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1,
+  1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1,
+  1, 0, 1, 1, 0, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 0, 1, 1, 0, 1,
+  1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
+  1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+};
+
+
   
 /*!\brief paramètre l'application et lance la boucle infinie. */
 int main(int argc, char ** argv) {
@@ -112,7 +121,7 @@ int main(int argc, char ** argv) {
  * utilisées dans ce code */
 void init(void) {
   GLuint id;
-  vec4 r = {1, 0, 0, 1}, g = {0, 1, 0, 1}, b = {0, 0, 1, 1};
+  vec4 r = {1, 0, 0, 1}, g = {0, 1, 0, 1}, b = {0, 0, 1, 1}, e = {1,0,0,0};
   /* création d'un screen GL4Dummies (texture dans laquelle nous
    * pouvons dessiner) aux dimensions de la fenêtre.  IMPORTANT de
    * créer le screen avant d'utiliser les fonctions liées au
@@ -121,9 +130,16 @@ void init(void) {
   /* Pour forcer la désactivation de la synchronisation verticale */
   SDL_GL_SetSwapInterval(1);
   /* on créé le cube */
-  _cube   =   mk_cube();         /* ça fait 2x6 triangles      */
+  _cube   =   mk_cube();    
+  _cube1  = mk_cube();
+  _cube2  = mk_cube();
+  _sphere =  mk_sphere(12, 6);
+
   /* on change la couleur */
   _cube->dcolor = b; 
+  _cube1->dcolor = g; 
+  _cube2->dcolor = e; 
+  _sphere->dcolor = r;
   /* on leur rajoute la texture */
   id = get_texture_from_BMP("images/tex.bmp");
   set_texture_id(  _cube, id);
@@ -150,24 +166,24 @@ void idle(void) {
   t0 = t;
   
   if(_vkeyboard[VK_RIGHT])
-    _hero.x += 2.0f * dt;
+    _enemy.x += 2.0f * dt;
   if(_vkeyboard[VK_UP])
-    _hero.z -= 2.0f * dt;
+    _enemy.z -= 2.0f * dt;
   if(_vkeyboard[VK_LEFT])
-    _hero.x -= 2.0f * dt;
+    _enemy.x -= 2.0f * dt;
   if(_vkeyboard[VK_DOWN])
-    _hero.z += 2.0f * dt;
+    _enemy.z += 2.0f * dt;
 
   int li, col;
-  col = (int)((_hero.x + _cubeSize * _grilleW) / _cubeSize);
-  li  = (int)((_hero.z + _cubeSize * _grilleH) / _cubeSize);
+  col = (int)((_enemy.x + _cubeSize * _labyW) / _cubeSize);
+  li  = (int)((_enemy.z + _cubeSize * _labyH) / _cubeSize);
   printf("col = %d, li = %d\n", col, li);
 }
 
 
 /*!\brief la fonction appelée à chaque display. */
 void draw(void) {
-  vec4 r = {1, 0, 0, 1}, b = {0, 0, 1, 1};
+  vec4 r = {1, 0, 0, 1}, b = {0, 0, 1, 1}, d = {1, 1, 1, 0}, g = {1, 0, 1, 1};
   /* on va récupérer le delta-temps */
   static double t0 = 0.0; // le temps à la frame précédente
   double t, dt;
@@ -191,35 +207,68 @@ void draw(void) {
   /* on place la caméra en arrière-haut, elle regarde le centre de la scène */
   lookAt(model_view_matrix, 0, 25 + 50 /* * fabs(cos(a * M_PI / 180.0f)) */, 5, 0, 0, 0, 0, 0, -1);
 
-  /* pour centrer la grille par rapport au monde */
-  float cX = -_cubeSize * _grilleW / 2.0f;
-  float cZ = -_cubeSize * _grilleH / 2.0f;
+  /*************************************************laby*******************************************/
+  /* pour centrer la laby par rapport au monde */
+  float cX = -_cubeSize * _labyW / 2.1f;
+  float cZ = -_cubeSize * _labyH / 2.1f;
   /* on change la couleur */
   _cube->dcolor = b; 
-  /* pour toutes les cases de la grille, afficher un cube quand il y a
-   * un 1 dans la grille */
-  for(int i = 0; i < _grilleW; ++i) {
-    for(int j = 0; j < _grilleH; ++j) {
-      if(_grille[i * _grilleW + j] == 1) {
-	/* copie model_view_matrix dans nmv */
-	memcpy(nmv, model_view_matrix, sizeof nmv);
-	/* pour tourner tout le plateau */
-	//rotate(nmv, a, 0.0f, 1.0f, 0.0f);
-	/* pour convertir les coordonnées i,j de la grille en x,z du monde */
-	translate(nmv, _cubeSize * j + cX, 0.0f, _cubeSize * i + cZ);
-	scale(nmv, _cubeSize / 2.0f, _cubeSize / 2.0f, _cubeSize / 2.0f);
-	transform_n_rasterize(_cube, nmv, projection_matrix);
+  _sphere->dcolor = r;
+  _sphere->dcolor = r;
+  /* pour toutes les cases de la laby, afficher un cube quand il y a
+   * un 1 dans la laby */
+  for(int i = 0; i < _labyW; ++i) {
+    for(int j = 0; j < _labyH; ++j) {
+      if(_laby[i * _labyW + j] == 0) {
+        memcpy(nmv, model_view_matrix, sizeof nmv);
+        translate(nmv, 3.0 * j + cX, 3.0f, 3.0 * i + cZ);
+        scale(nmv, 0.3f, 0.3f, 0.3f);
+        transform_n_rasterize(_sphere, nmv, projection_matrix);
       }
     }
   }
-  /* on dessine le perso _hero */
+
+  for(int i = 0; i < _labyW; ++i) {
+    for(int j = 0; j < _labyH; ++j) {
+      if(_laby[i * _labyW + j] == 1) {
+	      memcpy(nmv, model_view_matrix, sizeof nmv);
+	      /* pour tourner tout le plateau */
+	      //rotate(nmv, 0.0f, 0.0f, 0.0f, 0.0f);
+	      /* pour convertir les coordonnées i,j de la laby en x,z du monde */
+	      translate(nmv, _cubeSize * j + cX, 3.0f, _cubeSize * i + cZ);
+	      scale(nmv, _cubeSize / 2.3f, _cubeSize / 2.3f, _cubeSize / 2.3f);
+	      transform_n_rasterize(_cube, nmv, projection_matrix);
+      }
+    }
+  }
+
+  /*************************************************Perso*******************************************/
+   /* on dessine le perso _pacman*/
+  _sphere->dcolor = d; 
+  memcpy(nmv, model_view_matrix, sizeof nmv);
+  translate(nmv, _pacman.x, _pacman.y, _pacman.z);
+  scale(nmv, 1.0f, 1.0f, 1.0f);
+  transform_n_rasterize(_sphere, nmv, projection_matrix);
+  
+  /* on dessine les perso _enemy*/
   /* on change la couleur */
+  _cube1->dcolor = g;
+  memcpy(nmv, model_view_matrix, sizeof nmv);
+  translate(nmv, _enemy1.x, _enemy1.y, _enemy1.z);
+  scale(nmv, _cubeSize / 3.0f, _cubeSize / 3.0f, _cubeSize / 3.0f);
+  transform_n_rasterize(_cube1, nmv, projection_matrix);
+
+  _cube2->dcolor = d; 
+  memcpy(nmv, model_view_matrix, sizeof nmv);
+  translate(nmv, _enemy2.x, _enemy2.y, _enemy2.z);
+  scale(nmv, _cubeSize / 3.0f, _cubeSize /3.0f, _cubeSize /3.0f);
+  transform_n_rasterize(_cube2, nmv, projection_matrix);
+
   _cube->dcolor = r; 
   memcpy(nmv, model_view_matrix, sizeof nmv);
-  translate(nmv, _hero.x, _hero.y, _hero.z);
-  scale(nmv, _cubeSize / 2.0f, _cubeSize / 2.0f, _cubeSize / 2.0f);
+  translate(nmv, _enemy.x, _enemy.y, _enemy.z);
+  scale(nmv, _cubeSize / 3.0f, _cubeSize / 3.0f, _cubeSize / 3.0f);
   transform_n_rasterize(_cube, nmv, projection_matrix);
-
 
   /* déclarer qu'on a changé des pixels du screen (en bas niveau) */
   gl4dpScreenHasChanged();
@@ -297,6 +346,23 @@ void sortie(void) {
     free_surface(_cube);
     _cube = NULL;
   }
+
+  if(_cube1) {
+    free_surface(_cube);
+    _cube1 = NULL;
+  }
+
+  if(_cube2) {
+    free_surface(_cube);
+    _cube2 = NULL;
+  }
+
+  if (_sphere)
+  {
+    free_surface(_sphere);
+    _sphere = NULL;
+  }
+
   /* libère tous les objets produits par GL4Dummies, ici
    * principalement les screen */
   gl4duClean(GL4DU_ALL);
