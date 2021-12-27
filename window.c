@@ -1,3 +1,9 @@
+/* Dans cette version j'ajoute : 
+            - Le déplacement de la sphere pacman
+            - La vue isométrique 
+            - Des commentaires utiles
+*/
+
 /*!\file window.c 
  * \brief Utilisation du raster DIY comme pipeline de rendu 3D. Cet
  * exemple montre l'affichage d'une laby de cubes.
@@ -16,6 +22,7 @@
  * fenêtres système ouvrant un contexte favorable à GL4dummies. Cette
  * partie est dépendante de la bibliothèque SDL2 */
 #include <GL4D/gl4duw_SDL2.h>
+#include <time.h>
 
 /* protos de fonctions locales (static) */
 static void init(void);
@@ -36,28 +43,31 @@ static surface_t *_sphere = NULL;
 
 /* des variable d'états pour activer/désactiver des options de rendu */
 static int _use_tex = 0, _use_color = 1, _use_lighting = 1;
+int vue_camera = 0; 
 
+/* structure perso pour les coordonnées de nos personnages (pacman et les fantômes) */
 typedef struct perso_t perso_t;
 struct perso_t {
   float x, y, z;
 };
 
-perso_t _enemy = { -4.0f, -20.0f, -9.5f };
-perso_t _enemy1 = { 0.0f, -20.0f, -9.5f };
-perso_t _enemy2 = { 4.0f, -20.0f, -9.5f};
+perso_t _enemy1 = {0.0f, -20.0f, -9.5f};
+perso_t _enemy2 = {4.0f, -20.0f, -9.5f};
+perso_t _enemy3 = {-4.0f, -20.0f, -9.5f};
 perso_t _pacman = {-10.0f, 0.0f, 0.0f};
+perso_t _piece = {3.0f, 3.0f, 3.0f} ;
 
 enum {
   VK_RIGHT = 0,
   VK_UP,
   VK_LEFT,
   VK_DOWN,
-  /* toujours à la fin */
   VK_SIZEOF
 };
 
 /* clavier virtuel */
 int _vkeyboard[VK_SIZEOF] = {0, 0, 0, 0};
+
 
 static int _labyW = 23;
 static int _labyH = 23;
@@ -165,18 +175,20 @@ void idle(void) {
   // pour le frame d'après, je mets à jour t0
   t0 = t;
   
+  /* Déplacment du pacman selon les touches pressés */
   if(_vkeyboard[VK_RIGHT])
-    _enemy.x += 2.0f * dt;
+      _pacman.x -= -5.0f * dt; 
   if(_vkeyboard[VK_UP])
-    _enemy.z -= 2.0f * dt;
+      _pacman.z -= 5.0f * dt;
   if(_vkeyboard[VK_LEFT])
-    _enemy.x -= 2.0f * dt;
+     _pacman.x += -5.0f * dt;
   if(_vkeyboard[VK_DOWN])
-    _enemy.z += 2.0f * dt;
+      _pacman.z += 5.0f * dt;
 
+  /* Des variables pour nous permettre d'afficher la position du pacman */
   int li, col;
-  col = (int)((_enemy.x + _cubeSize * _labyW) / _cubeSize);
-  li  = (int)((_enemy.z + _cubeSize * _labyH) / _cubeSize);
+  col = (int)((_pacman.x )) ;
+  li  = (int)((_pacman.z )) ;
   printf("col = %d, li = %d\n", col, li);
 }
 
@@ -204,30 +216,40 @@ void draw(void) {
   MFRUSTUM(projection_matrix, -0.05f, 0.05f, -0.05f, 0.05f, 0.1f, 1000.0f);
   /* charger la matrice identité dans model-view */
   MIDENTITY(model_view_matrix);
-  /* on place la caméra en arrière-haut, elle regarde le centre de la scène */
-  lookAt(model_view_matrix, 0, 25 + 50 /* * fabs(cos(a * M_PI / 180.0f)) */, 5, 0, 0, 0, 0, 0, -1);
 
-  /*************************************************laby*******************************************/
+  
+  if (vue_camera == 0)
+    /* on place la caméra en arrière-haut, elle regarde le centre de la scène */
+    lookAt(model_view_matrix, 0, 75, 0, 0, 0, 0, 0, 0, -1);
+  else 
+    /* On permet une vue isométrique */
+    lookAt(model_view_matrix, -8, 90, 20, 0, 0, 0, 0, 1, 0);
+
+
+  /*************************************************labyrinthe*******************************************/
   /* pour centrer la laby par rapport au monde */
   float cX = -_cubeSize * _labyW / 2.1f;
   float cZ = -_cubeSize * _labyH / 2.1f;
+
   /* on change la couleur */
   _cube->dcolor = b; 
   _sphere->dcolor = r;
-  _sphere->dcolor = r;
-  /* pour toutes les cases de la laby, afficher un cube quand il y a
-   * un 1 dans la laby */
+
+  /* pour toutes les cases de la laby, afficher une sphere quand il y a
+   * un 0 dans la laby */
   for(int i = 0; i < _labyW; ++i) {
     for(int j = 0; j < _labyH; ++j) {
       if(_laby[i * _labyW + j] == 0) {
         memcpy(nmv, model_view_matrix, sizeof nmv);
-        translate(nmv, 3.0 * j + cX, 3.0f, 3.0 * i + cZ);
+        translate(nmv, _piece.x * j + cX, _piece.y, _piece.z * i + cZ);
         scale(nmv, 0.3f, 0.3f, 0.3f);
         transform_n_rasterize(_sphere, nmv, projection_matrix);
       }
     }
   }
 
+  /* pour toutes les cases de la laby, afficher un cube quand il y a
+   * un 1 dans la laby */
   for(int i = 0; i < _labyW; ++i) {
     for(int j = 0; j < _labyH; ++j) {
       if(_laby[i * _labyW + j] == 1) {
@@ -242,7 +264,7 @@ void draw(void) {
     }
   }
 
-  /*************************************************Perso*******************************************/
+  /*************************************************Personnages*******************************************/
    /* on dessine le perso _pacman*/
   _sphere->dcolor = d; 
   memcpy(nmv, model_view_matrix, sizeof nmv);
@@ -254,21 +276,22 @@ void draw(void) {
   /* on change la couleur */
   _cube1->dcolor = g;
   memcpy(nmv, model_view_matrix, sizeof nmv);
-  translate(nmv, _enemy1.x, _enemy1.y, _enemy1.z);
+  translate(nmv, _enemy1.x, _enemy1.y, _enemy1.z + 1.5f);
   scale(nmv, _cubeSize / 3.0f, _cubeSize / 3.0f, _cubeSize / 3.0f);
   transform_n_rasterize(_cube1, nmv, projection_matrix);
 
   _cube2->dcolor = d; 
   memcpy(nmv, model_view_matrix, sizeof nmv);
-  translate(nmv, _enemy2.x, _enemy2.y, _enemy2.z);
+  translate(nmv, _enemy2.x, _enemy2.y, _enemy2.z + 1.5f);
   scale(nmv, _cubeSize / 3.0f, _cubeSize /3.0f, _cubeSize /3.0f);
   transform_n_rasterize(_cube2, nmv, projection_matrix);
 
   _cube->dcolor = r; 
   memcpy(nmv, model_view_matrix, sizeof nmv);
-  translate(nmv, _enemy.x, _enemy.y, _enemy.z);
+  translate(nmv, _enemy3.x, _enemy3.y, _enemy3.z + 1.5f);
   scale(nmv, _cubeSize / 3.0f, _cubeSize / 3.0f, _cubeSize / 3.0f);
   transform_n_rasterize(_cube, nmv, projection_matrix);
+
 
   /* déclarer qu'on a changé des pixels du screen (en bas niveau) */
   gl4dpScreenHasChanged();
