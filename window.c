@@ -1,8 +1,6 @@
 /* Dans cette version j'ajoute : 
-            - Les déplacements (pas encore aléatoires) des fantômes
-            - La collision entre le facman et les fantômes (pas encore tout a fait finie) (peut être que j'en ferai une fonction après)
-            - La fonction restart en cas de collision
-            - La texture des cubes et je l'active
+            - Une modification du labyrinthe
+            - Pacman se nourrit, mais pas sur les bonnes pommes, problème de coordonnées, il faut le fixer
 */
 /*!\file window.c 
  * \brief Utilisation du raster DIY comme pipeline de rendu 3D. Cet
@@ -80,13 +78,13 @@ static int _laby[] = {
   1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
   1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
   1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1,
-  1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1,
+  1, 0, 1, 2, 1, 0, 1, 2, 1, 0, 0, 0, 0, 0, 1, 2, 1, 0, 1, 2, 1, 0, 1,
   1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1,
   1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
-  1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1,
-  1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
-  1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1,
-  1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1,
+  1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 2, 1, 2, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1,
+  1, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1,
+  1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 2, 1, 2, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1,
+  2, 2, 2, 2, 2, 1, 0, 1, 0, 1, 2, 2, 2, 1, 0, 1, 0, 1, 2, 2, 2, 2, 2,
   1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1,
   1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
   1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1,
@@ -98,7 +96,7 @@ static int _laby[] = {
   1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1,
   1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1,
   1, 0, 1, 1, 0, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 0, 1, 1, 0, 1,
-  1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
+  1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
   1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 };
 
@@ -192,12 +190,18 @@ void idle(void) {
   t0 = t;
   
   /* Déplacment du pacman selon les touches pressés */
-  if(_vkeyboard[VK_RIGHT])
+  if(_vkeyboard[VK_RIGHT]) {
       _pacman.x -= -5.0f * dt; 
-  if(_vkeyboard[VK_UP])
+      return;
+  }
+  if(_vkeyboard[VK_UP]) {
       _pacman.z -= 5.0f * dt;
-  if(_vkeyboard[VK_LEFT])
+      return;
+  }
+  if(_vkeyboard[VK_LEFT]) {
      _pacman.x += -5.0f * dt;
+      return;
+  }
   if(_vkeyboard[VK_DOWN])
       _pacman.z += 5.0f * dt;
 }
@@ -244,19 +248,29 @@ void draw(void) {
   /* on change la couleur */
   _cube->dcolor = b; 
   _sphere->dcolor = r;
-
-  /* pour toutes les cases de la laby, afficher une sphere quand il y a
+  /* pour toutes les cases de la laby, afficher une sphere quand il y a 
    * un 0 dans la laby */
   for(int i = 0; i < _labyW; ++i) {
     for(int j = 0; j < _labyH; ++j) {
       if(_laby[i * _labyW + j] == 0) {
+
         memcpy(nmv, model_view_matrix, sizeof nmv);
         translate(nmv, _piece.x * j + cX, _piece.y, _piece.z * i + cZ);
-        scale(nmv, 0.3f, 0.3f, 0.3f);
+        scale(nmv, 0.6f, 0.6f, 0.6f);
         transform_n_rasterize(_sphere, nmv, projection_matrix);
+
+        if ((_pacman.x + 3.0 >= _piece.x * j + cX) && (_pacman.x - 3.0<= _piece.x * j + cX) && (_pacman.z + 3.0) >= (_piece.z * i + cZ) && (_pacman.z - 3.0) <= (_piece.z * i + cZ)) {
+          /* IL FAUT CORRIGER CETTE PARTIE PLUS TARD, I'M STRUGGLING !! 
+             Ça rentre dans la boucle et ça efface des pièces mais pas à la bonne position */
+          printf("ça rentre\n"); //il bouffe les deux sphères qui sont deux fois loin de lui */
+          _laby[i * _labyW + j] = 2 ;
+        }
       }
     }
   }
+
+
+  
 
   /* pour toutes les cases de la laby, afficher un cube quand il y a
    * un 1 dans la laby */
@@ -264,9 +278,6 @@ void draw(void) {
     for(int j = 0; j < _labyH; ++j) {
       if(_laby[i * _labyW + j] == 1) {
 	      memcpy(nmv, model_view_matrix, sizeof nmv);
-	      /* pour tourner tout le plateau */
-	      //rotate(nmv, 0.0f, 0.0f, 0.0f, 0.0f);
-	      /* pour convertir les coordonnées i,j de la laby en x,z du monde */
 	      translate(nmv, _cubeSize * j + cX, 3.0f, _cubeSize * i + cZ);
 	      scale(nmv, _cubeSize / 2.3f, _cubeSize / 2.3f, _cubeSize / 2.3f);
 	      transform_n_rasterize(_cube, nmv, projection_matrix);
@@ -274,7 +285,7 @@ void draw(void) {
     }
   }
 
-  /*************************************************Personnages*******************************************/
+      /*************************************************Personnages*******************************************/
    /* on dessine le perso _pacman*/
   _sphere->dcolor = d; 
   memcpy(nmv, model_view_matrix, sizeof nmv);
@@ -301,6 +312,7 @@ void draw(void) {
   translate(nmv, _enemy3.x, _enemy3.y, _enemy3.z + 1.5f);
   scale(nmv, _cubeSize / 3.0f, _cubeSize / 3.0f, _cubeSize / 3.0f);
   transform_n_rasterize(_cube, nmv, projection_matrix);
+
 
     /* Déplacement des fantômes selon le cas */
   if (move_enemy1 == 0) _enemy1.z += 0.05f; /*vers le bas */
