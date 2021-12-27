@@ -1,9 +1,9 @@
 /* Dans cette version j'ajoute : 
-            - Le déplacement de la sphere pacman
-            - La vue isométrique 
-            - Des commentaires utiles
+            - Les déplacements (pas encore aléatoires) des fantômes
+            - La collision entre le facman et les fantômes (pas encore tout a fait finie) (peut être que j'en ferai une fonction après)
+            - La fonction restart en cas de collision
+            - La texture des cubes et je l'active
 */
-
 /*!\file window.c 
  * \brief Utilisation du raster DIY comme pipeline de rendu 3D. Cet
  * exemple montre l'affichage d'une laby de cubes.
@@ -31,6 +31,7 @@ static void draw(void);
 static void keyd(int keycode);
 static void keyu(int keycode);
 static void sortie(void);
+void restart();
 
 
 /*!\brief une surface représentant un cube */
@@ -42,7 +43,7 @@ static float _cubeSize = 3.0f;
 static surface_t *_sphere = NULL;
 
 /* des variable d'états pour activer/désactiver des options de rendu */
-static int _use_tex = 0, _use_color = 1, _use_lighting = 1;
+static int _use_tex = 1, _use_color = 1, _use_lighting = 1;
 int vue_camera = 0; 
 
 /* structure perso pour les coordonnées de nos personnages (pacman et les fantômes) */
@@ -54,7 +55,7 @@ struct perso_t {
 perso_t _enemy1 = {0.0f, -20.0f, -9.5f};
 perso_t _enemy2 = {4.0f, -20.0f, -9.5f};
 perso_t _enemy3 = {-4.0f, -20.0f, -9.5f};
-perso_t _pacman = {-10.0f, 0.0f, 0.0f};
+perso_t _pacman = {-22.0f, 22.0f, 22.0f};
 perso_t _piece = {3.0f, 3.0f, 3.0f} ;
 
 enum {
@@ -67,6 +68,9 @@ enum {
 
 /* clavier virtuel */
 int _vkeyboard[VK_SIZEOF] = {0, 0, 0, 0};
+
+/* Cas de mouvements des fantômes */
+int move_enemy1 = 1, move_enemy2=0, move_enemy3 = 2;
 
 
 static int _labyW = 23;
@@ -131,6 +135,7 @@ int main(int argc, char ** argv) {
  * utilisées dans ce code */
 void init(void) {
   GLuint id;
+  GLuint id_sphere;
   vec4 r = {1, 0, 0, 1}, g = {0, 1, 0, 1}, b = {0, 0, 1, 1}, e = {1,0,0,0};
   /* création d'un screen GL4Dummies (texture dans laquelle nous
    * pouvons dessiner) aux dimensions de la fenêtre.  IMPORTANT de
@@ -151,15 +156,26 @@ void init(void) {
   _cube2->dcolor = e; 
   _sphere->dcolor = r;
   /* on leur rajoute la texture */
-  id = get_texture_from_BMP("images/tex.bmp");
+  id = get_texture_from_BMP("images/ghosts.bmp");
+  id_sphere = get_texture_from_BMP("images/pacman.bmp");
+
   set_texture_id(  _cube, id);
+  set_texture_id(  _cube1, id);
+  set_texture_id(  _cube2, id);
+  set_texture_id(  _sphere, id_sphere);
   /* si _use_tex != 0, on active l'utilisation de la texture */
   if(_use_tex) {
     enable_surface_option(  _cube, SO_USE_TEXTURE);
+    enable_surface_option(  _cube1, SO_USE_TEXTURE);
+    enable_surface_option(  _cube2, SO_USE_TEXTURE);
+    enable_surface_option(  _sphere, SO_USE_TEXTURE);
   }
   /* si _use_lighting != 0, on active l'ombrage */
   if(_use_lighting) {
     enable_surface_option(  _cube, SO_USE_LIGHTING);
+    enable_surface_option(  _cube1, SO_USE_LIGHTING);
+    enable_surface_option(  _cube2, SO_USE_LIGHTING);
+    enable_surface_option(  _sphere, SO_USE_LIGHTING);
   }
   /* mettre en place la fonction à appeler en cas de sortie */
   atexit(sortie);
@@ -184,12 +200,6 @@ void idle(void) {
      _pacman.x += -5.0f * dt;
   if(_vkeyboard[VK_DOWN])
       _pacman.z += 5.0f * dt;
-
-  /* Des variables pour nous permettre d'afficher la position du pacman */
-  int li, col;
-  col = (int)((_pacman.x )) ;
-  li  = (int)((_pacman.z )) ;
-  printf("col = %d, li = %d\n", col, li);
 }
 
 
@@ -269,7 +279,7 @@ void draw(void) {
   _sphere->dcolor = d; 
   memcpy(nmv, model_view_matrix, sizeof nmv);
   translate(nmv, _pacman.x, _pacman.y, _pacman.z);
-  scale(nmv, 1.0f, 1.0f, 1.0f);
+  scale(nmv, 0.7f, 0.7f, 0.7f);
   transform_n_rasterize(_sphere, nmv, projection_matrix);
   
   /* on dessine les perso _enemy*/
@@ -292,12 +302,80 @@ void draw(void) {
   scale(nmv, _cubeSize / 3.0f, _cubeSize / 3.0f, _cubeSize / 3.0f);
   transform_n_rasterize(_cube, nmv, projection_matrix);
 
+    /* Déplacement des fantômes selon le cas */
+  if (move_enemy1 == 0) _enemy1.z += 0.05f; /*vers le bas */
+  if (move_enemy1 == 1) _enemy1.x -= 0.05f; /*vers la gauche */
+  if (move_enemy1 == 2) _enemy1.z -= 0.05f; /*vers le haut */
+  if (move_enemy1 == 3) _enemy1.x += 0.05f; /*vers la droite */
+  if (move_enemy1 == 4) {  _enemy1.x += 0.0f;       /* etat immobile */
+                           _enemy1.z += 0.0f; 
+                        }
+
+  if (move_enemy2 == 0) _enemy2.z += 0.05f; /*vers le bas */
+  if (move_enemy2 == 1) _enemy2.x -= 0.05f; /*vers la gauche */
+  if (move_enemy2 == 2) _enemy2.z -= 0.05f; /*vers le haut */
+  if (move_enemy2 == 3) _enemy2.x += 0.05f; /*vers la droite */
+  if (move_enemy2 == 4) { _enemy2.x -= 0.0f;        /* etat immobile */
+                          _enemy2.z -= 0.0f; 
+                        } 
+
+
+  if (move_enemy3 == 0) _enemy3.z += 0.05f; /*vers le bas */
+  if (move_enemy3 == 1) _enemy3.x -= 0.05f; /*vers la gauche */
+  if (move_enemy3 == 2) _enemy3.z -= 0.05f; /*vers le haut */
+  if (move_enemy3 == 3) _enemy3.x += 0.05f; /*vers la droite */
+  if (move_enemy3 == 4) { _enemy3.x += 0.0f;        /* etat immobile */
+                          _enemy3.z += 0.0f; 
+                        } 
+
+
+  if ((_pacman.x + 2.0 >= _enemy1.x) && (_pacman.x - 2.0 <= _enemy1.x) && (_pacman.z + 2.0) >= (_enemy1.z + 1.5f) && (_pacman.z - 2.0) <= (_enemy1.z + 1.5f)) {
+    printf("collision enemy 1 \n"); //je fais un if en premier lieu pour tester s'il rentre dans la boucle
+    restart();
+  }
+
+  /* Gérer les collisions du pacman et du fantôme */
+  if ((_pacman.x + 2.0 >= _enemy2.x) && (_pacman.x - 2.0 <= _enemy2.x) && (_pacman.z + 2.0) >= (_enemy2.z + 1.5f) && (_pacman.z - 2.0) <= (_enemy2.z + 1.5f)) {
+    printf("collision enemy 2 \n");
+    restart();
+  }
+
+  if ((_pacman.x + 2.0 >= _enemy3.x) && (_pacman.x - 2.0 <= _enemy3.x) && (_pacman.z + 2.0) >= (_enemy3.z + 1.5f) && (_pacman.z - 2.0) <= (_enemy3.z + 1.5f)) {
+    printf("collision enemy 3 \n");
+    restart();
+  }
+
+  /* Quand j'aurais fait les collisions avec les cubes je remplacerai les if par :
+            - un message qui affiche le score 
+            - soit un appel de la fonction restart() pour recommencer le jeu (si j'ai le temps) 
+                   ou un appel de la fonction quit_game() pour quitter le jeu sans une seconde chance
+    */
+
+  
 
   /* déclarer qu'on a changé des pixels du screen (en bas niveau) */
   gl4dpScreenHasChanged();
   /* fonction permettant de raffraîchir l'ensemble de la fenêtre*/
   gl4dpUpdateScreen(NULL);
   a += 0.1f * 360.0f * dt;
+}
+
+void restart() {
+  _pacman.x = -22.0f ;
+  _pacman.y = 22.0f ;
+  _pacman.z = 22.0f ;
+
+  _enemy1.x = 0.0f ;
+  _enemy1.y = -20.0f ;
+  _enemy1.z = -9.5f ;
+
+  _enemy2.x = 4.0f ;
+  _enemy2.y = -20.0f ;
+  _enemy2.z = -9.5f ;
+
+  _enemy3.x = -4.0f ;
+  _enemy3.y = -20.0f ;
+  _enemy3.z = -9.5f ;
 }
 
 /*!\brief intercepte l'événement clavier pour modifier les options. */
