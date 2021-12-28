@@ -200,10 +200,12 @@ void idle(void) {
   }
   if(_vkeyboard[VK_LEFT]) {
      _pacman.x += -5.0f * dt;
+     return;
+  }
+  if(_vkeyboard[VK_DOWN]) {
+      _pacman.z += 5.0f * dt;
       return;
   }
-  if(_vkeyboard[VK_DOWN])
-      _pacman.z += 5.0f * dt;
 }
 
 
@@ -259,18 +261,14 @@ void draw(void) {
         scale(nmv, 0.6f, 0.6f, 0.6f);
         transform_n_rasterize(_sphere, nmv, projection_matrix);
 
-        if ((_pacman.x + 3.0 >= _piece.x * j + cX) && (_pacman.x - 3.0<= _piece.x * j + cX) && (_pacman.z + 3.0) >= (_piece.z * i + cZ) && (_pacman.z - 3.0) <= (_piece.z * i + cZ)) {
-          /* IL FAUT CORRIGER CETTE PARTIE PLUS TARD, I'M STRUGGLING !! 
-             Ça rentre dans la boucle et ça efface des pièces mais pas à la bonne position */
-          printf("ça rentre\n"); //il bouffe les deux sphères qui sont deux fois loin de lui */
+        if ((_pacman.x + 0.1 >= _piece.x * j + cX) && (_pacman.x - 1.5 <= _piece.x * j + cX) && (_pacman.z + 1.0) >= (_piece.z * i + cZ) && (_pacman.z - 1.0) <= (_piece.z * i + cZ)) {
+            /* Ça rentre dans la boucle et ça efface des pièces mais pas à la bonne position */
+          printf("ça rentre\n"); 
           _laby[i * _labyW + j] = 2 ;
         }
       }
     }
   }
-
-
-  
 
   /* pour toutes les cases de la laby, afficher un cube quand il y a
    * un 1 dans la laby */
@@ -281,6 +279,10 @@ void draw(void) {
 	      translate(nmv, _cubeSize * j + cX, 3.0f, _cubeSize * i + cZ);
 	      scale(nmv, _cubeSize / 2.3f, _cubeSize / 2.3f, _cubeSize / 2.3f);
 	      transform_n_rasterize(_cube, nmv, projection_matrix);
+
+        /* Détection de la collision du pacman avec les murs */
+        /*if ((_pacman.x + 1.5 >= _cubeSize / 2.3f) && (_pacman.x - 1.5 <= _cubeSize / 2.3f) && (_pacman.z + 1.5) >= (_cubeSize / 2.3f) && (_pacman.z - 1.5) <= (_cubeSize / 2.3f))
+          printf("ça rentre pour bloc\n"); //(ça ne rentre pas du tout, faudra try an other condition)*/
       }
     }
   }
@@ -342,7 +344,7 @@ void draw(void) {
 
 
   if ((_pacman.x + 2.0 >= _enemy1.x) && (_pacman.x - 2.0 <= _enemy1.x) && (_pacman.z + 2.0) >= (_enemy1.z + 1.5f) && (_pacman.z - 2.0) <= (_enemy1.z + 1.5f)) {
-    printf("collision enemy 1 \n"); //je fais un if en premier lieu pour tester s'il rentre dans la boucle
+    printf("collision enemy 1 \n"); //je fais un printf en premier lieu pour tester à quel moment il rentre dans la boucle
     restart();
   }
 
