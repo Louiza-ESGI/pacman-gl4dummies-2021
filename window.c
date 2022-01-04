@@ -189,23 +189,48 @@ void idle(void) {
   // pour le frame d'après, je mets à jour t0
   t0 = t;
   
+  int li, col;
+  col = (int)((_pacman.x + _cubeSize * _labyW /2) / _cubeSize);
+  li  = (int)((_pacman.z + _cubeSize * _labyH /2) / _cubeSize);
+
   /* Déplacment du pacman selon les touches pressés */
-  if(_vkeyboard[VK_RIGHT]) {
-      _pacman.x -= -5.0f * dt; 
-      return;
-  }
-  if(_vkeyboard[VK_UP]) {
+    if(_vkeyboard[VK_RIGHT]) {
+      if (_laby[(col + _labyH / 2) * _labyW + li + _labyW / 2] == 1)
+      {
+        _pacman.x -= 0.0f * dt; 
+        printf("COLLISION RIGHT! \n");
+      }
+      else
+      _pacman.x -= -5.0f * dt;
+    }
+    if(_vkeyboard[VK_UP]) { 
+      if (_laby[(col + _labyH / 2) * _labyW + li + _labyW / 2] == 1)
+      {
+        _pacman.z -= 0.0f * dt; 
+        printf("COLLISION UP! \n");
+      }
+      else
       _pacman.z -= 5.0f * dt;
-      return;
-  }
-  if(_vkeyboard[VK_LEFT]) {
-     _pacman.x += -5.0f * dt;
-     return;
-  }
-  if(_vkeyboard[VK_DOWN]) {
-      _pacman.z += 5.0f * dt;
-      return;
-  }
+    }
+
+    if(_vkeyboard[VK_LEFT]) {
+      if (_laby[(col + _labyH / 2) * _labyW + li + _labyW / 2] == 1)
+      {
+        _pacman.x += 0.0f * dt; 
+        printf("COLLISION LEFT! \n");
+      }
+      else
+      _pacman.x += -5.0f * dt; 
+    }
+    if(_vkeyboard[VK_DOWN]) {
+      if (_laby[(col + _labyH / 2) * _labyW + li + _labyW / 2] == 1)
+      {
+        _pacman.z += 0.0f * dt;
+        printf("COLLISION DOWN ! \n");
+      }
+      else
+      _pacman.z += 5.0f * dt; 
+    }  
 }
 
 
@@ -422,13 +447,13 @@ void keyd(int keycode) {
   case GL4DK_RIGHT:
     _vkeyboard[VK_RIGHT] = 1;
     break;
-  case GL4DK_UP:
+  case GL4DK_UP: 
     _vkeyboard[VK_UP] = 1;
     break;
-  case GL4DK_LEFT:
+  case GL4DK_LEFT: 
     _vkeyboard[VK_LEFT] = 1;
     break;
-  case GL4DK_DOWN:
+  case GL4DK_DOWN: 
     _vkeyboard[VK_DOWN] = 1;
     break;
   default: break;
