@@ -9,10 +9,11 @@ Ce que j ai fait jusqu à présent :
     - Fonction restart en cas de collision des personnages
     - Pacman qui mange les petites sphères // à 50% parce qu'il ne se nourit pas au bon endroit
     - Collision pacman avec les murs (à 40%, je galère)
+    - Gérer le win et le lose 
+    - Afficher le score
 
 Ce qu il reste à faire : 
-    - Gérer les collisions entre les personnages et les murs //ça me bloque depuis le début 
-    - Incrémenter le score à chaque fois que pacman mange une sphere
+    - Gérer les collisions entre les fantômes et les murs 
     - Changer de niveau une fois le score a atteint un certain chiffre, 
       et ainsi augmenter la vitesse des fantômes et leur intelligence 
     - Créer des bonus à récupérer dans la scène et permettre au pacman d incrémenter ainsi son score

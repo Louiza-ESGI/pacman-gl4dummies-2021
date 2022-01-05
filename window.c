@@ -1,6 +1,5 @@
 /* Dans cette version j'ajoute : 
-            - Une modification du labyrinthe
-            - Pacman se nourrit, mais pas sur les bonnes pommes, problème de coordonnées, il faut le fixer
+      - L'affichage du score, en cas de lose ou de win
 */
 /*!\file window.c 
  * \brief Utilisation du raster DIY comme pipeline de rendu 3D. Cet
@@ -53,8 +52,7 @@ struct perso_t {
 perso_t _enemy1 = {0.0f, -20.0f, -9.5f};
 perso_t _enemy2 = {4.0f, -20.0f, -9.5f};
 perso_t _enemy3 = {-4.0f, -20.0f, -9.5f};
-perso_t _pacman = {-22.0f, 22.0f, 22.0f};
-perso_t _piece = {3.0f, 3.0f, 3.0f} ;
+perso_t _pacman = {-22.0f, 22.0f, 22.0};
 
 enum {
   VK_RIGHT = 0,
@@ -69,11 +67,13 @@ int _vkeyboard[VK_SIZEOF] = {0, 0, 0, 0};
 
 /* Cas de mouvements des fantômes */
 int move_enemy1 = 1, move_enemy2=0, move_enemy3 = 2;
-
+int score = 0;
+int collision_enemy = 0;
 
 static int _labyW = 23;
 static int _labyH = 23;
 /* on créé une laby de positions où il y aura des cubes */
+
 static int _laby[] = {
   1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
   1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
@@ -189,48 +189,49 @@ void idle(void) {
   // pour le frame d'après, je mets à jour t0
   t0 = t;
   
-  int li, col;
+  /*int li, col;
   col = (int)((_pacman.x + _cubeSize * _labyW /2) / _cubeSize);
-  li  = (int)((_pacman.z + _cubeSize * _labyH /2) / _cubeSize);
+  li  = (int)((_pacman.z + _cubeSize * _labyH /2) / _cubeSize);*/
 
   /* Déplacment du pacman selon les touches pressés */
     if(_vkeyboard[VK_RIGHT]) {
-      if (_laby[(col + _labyH / 2) * _labyW + li + _labyW / 2] == 1)
-      {
+      /*if (_laby[(col + _labyH / 2) * _labyW + li + _labyW / 2] == 1)
+      { 
         _pacman.x -= 0.0f * dt; 
-        printf("COLLISION RIGHT! \n");
+        printf("COLLISION RIGHT! à [%d, %d]\n", col, li);
       }
-      else
-      _pacman.x -= -5.0f * dt;
-    }
+      else*/
+        _pacman.x -= -5.0f * dt; 
+    } 
     if(_vkeyboard[VK_UP]) { 
-      if (_laby[(col + _labyH / 2) * _labyW + li + _labyW / 2] == 1)
+      /*if (_laby[(col + _labyH / 2) * _labyW + li + _labyW / 2] == 1)
       {
         _pacman.z -= 0.0f * dt; 
         printf("COLLISION UP! \n");
       }
-      else
+      else*/
       _pacman.z -= 5.0f * dt;
     }
 
     if(_vkeyboard[VK_LEFT]) {
-      if (_laby[(col + _labyH / 2) * _labyW + li + _labyW / 2] == 1)
+      /*if (_laby[(col + _labyH / 2) * _labyW + li + _labyW / 2] == 1)
       {
         _pacman.x += 0.0f * dt; 
         printf("COLLISION LEFT! \n");
       }
-      else
+      else*/
       _pacman.x += -5.0f * dt; 
     }
+
     if(_vkeyboard[VK_DOWN]) {
-      if (_laby[(col + _labyH / 2) * _labyW + li + _labyW / 2] == 1)
+      /*if (_laby[(col + _labyH / 2) * _labyW + li + _labyW / 2] == 1)
       {
         _pacman.z += 0.0f * dt;
         printf("COLLISION DOWN ! \n");
       }
-      else
+      else*/
       _pacman.z += 5.0f * dt; 
-    }  
+    }
 }
 
 
@@ -245,7 +246,7 @@ void draw(void) {
   // pour le frame d'après, je mets à jour t0
   t0 = t;
   /* fin de récupération de delta-temps */
-  static float a = 0.0f;
+  static float a = 0.0f; 
   float model_view_matrix[16], projection_matrix[16], nmv[16];
   /* effacer l'écran et le buffer de profondeur */
   gl4dpClearScreen();
@@ -282,36 +283,30 @@ void draw(void) {
       if(_laby[i * _labyW + j] == 0) {
 
         memcpy(nmv, model_view_matrix, sizeof nmv);
-        translate(nmv, _piece.x * j + cX, _piece.y, _piece.z * i + cZ);
+        translate(nmv, _cubeSize * j + cX, 3.0f, _cubeSize * i + cZ);
         scale(nmv, 0.6f, 0.6f, 0.6f);
         transform_n_rasterize(_sphere, nmv, projection_matrix);
 
-        if ((_pacman.x + 0.1 >= _piece.x * j + cX) && (_pacman.x - 1.5 <= _piece.x * j + cX) && (_pacman.z + 1.0) >= (_piece.z * i + cZ) && (_pacman.z - 1.0) <= (_piece.z * i + cZ)) {
-            /* Ça rentre dans la boucle et ça efface des pièces mais pas à la bonne position */
-          printf("ça rentre\n"); 
+        /* Détecter de la collision entre pacman et nos pièces */
+        if ((_pacman.x + 0.1 >= _cubeSize * j + cX) && (_pacman.x - 1.5 <= _cubeSize * j + cX) && (_pacman.z + 1.0) >= (_cubeSize * i + cZ) && (_pacman.z - 1.0) <= (_cubeSize * i + cZ)) {
+            /* Ça rentre dans la boucle et ça efface des pièces mais pas à la bonne position */ 
           _laby[i * _labyW + j] = 2 ;
+          score += 1;
         }
       }
-    }
-  }
+    
+  
 
   /* pour toutes les cases de la laby, afficher un cube quand il y a
    * un 1 dans la laby */
-  for(int i = 0; i < _labyW; ++i) {
-    for(int j = 0; j < _labyH; ++j) {
       if(_laby[i * _labyW + j] == 1) {
 	      memcpy(nmv, model_view_matrix, sizeof nmv);
 	      translate(nmv, _cubeSize * j + cX, 3.0f, _cubeSize * i + cZ);
 	      scale(nmv, _cubeSize / 2.3f, _cubeSize / 2.3f, _cubeSize / 2.3f);
 	      transform_n_rasterize(_cube, nmv, projection_matrix);
-
-        /* Détection de la collision du pacman avec les murs */
-        /*if ((_pacman.x + 1.5 >= _cubeSize / 2.3f) && (_pacman.x - 1.5 <= _cubeSize / 2.3f) && (_pacman.z + 1.5) >= (_cubeSize / 2.3f) && (_pacman.z - 1.5) <= (_cubeSize / 2.3f))
-          printf("ça rentre pour bloc\n"); //(ça ne rentre pas du tout, faudra try an other condition)*/
       }
     }
   }
-
       /*************************************************Personnages*******************************************/
    /* on dessine le perso _pacman*/
   _sphere->dcolor = d; 
@@ -325,19 +320,19 @@ void draw(void) {
   _cube1->dcolor = g;
   memcpy(nmv, model_view_matrix, sizeof nmv);
   translate(nmv, _enemy1.x, _enemy1.y, _enemy1.z + 1.5f);
-  scale(nmv, _cubeSize / 3.0f, _cubeSize / 3.0f, _cubeSize / 3.0f);
+  scale(nmv, _cubeSize / 2.0f, _cubeSize / 2.0f, _cubeSize / 2.0f);
   transform_n_rasterize(_cube1, nmv, projection_matrix);
 
   _cube2->dcolor = d; 
   memcpy(nmv, model_view_matrix, sizeof nmv);
   translate(nmv, _enemy2.x, _enemy2.y, _enemy2.z + 1.5f);
-  scale(nmv, _cubeSize / 3.0f, _cubeSize /3.0f, _cubeSize /3.0f);
+  scale(nmv, _cubeSize / 2.0f, _cubeSize /2.0f, _cubeSize /2.0f);
   transform_n_rasterize(_cube2, nmv, projection_matrix);
 
   _cube->dcolor = r; 
   memcpy(nmv, model_view_matrix, sizeof nmv);
   translate(nmv, _enemy3.x, _enemy3.y, _enemy3.z + 1.5f);
-  scale(nmv, _cubeSize / 3.0f, _cubeSize / 3.0f, _cubeSize / 3.0f);
+  scale(nmv, _cubeSize / 2.0f, _cubeSize / 2.0f, _cubeSize / 2.0f);
   transform_n_rasterize(_cube, nmv, projection_matrix);
 
 
@@ -368,27 +363,34 @@ void draw(void) {
                         } 
 
 
-  if ((_pacman.x + 2.0 >= _enemy1.x) && (_pacman.x - 2.0 <= _enemy1.x) && (_pacman.z + 2.0) >= (_enemy1.z + 1.5f) && (_pacman.z - 2.0) <= (_enemy1.z + 1.5f)) {
-    printf("collision enemy 1 \n"); //je fais un printf en premier lieu pour tester à quel moment il rentre dans la boucle
+  if ((_pacman.x + _cubeSize >= _enemy1.x) && (_pacman.x - _cubeSize <= _enemy1.x) && (_pacman.z + _cubeSize) >= (_enemy1.z) && (_pacman.z - _cubeSize) <= (_enemy1.z)) {
+    printf("collision enemy1 \n"); //je fais un printf en premier lieu pour tester à quel moment il rentre dans la boucle
+    collision_enemy += 1;
     restart();
   }
 
   /* Gérer les collisions du pacman et du fantôme */
-  if ((_pacman.x + 2.0 >= _enemy2.x) && (_pacman.x - 2.0 <= _enemy2.x) && (_pacman.z + 2.0) >= (_enemy2.z + 1.5f) && (_pacman.z - 2.0) <= (_enemy2.z + 1.5f)) {
-    printf("collision enemy 2 \n");
+  if ((_pacman.x + _cubeSize >= _enemy2.x) && (_pacman.x - _cubeSize<= _enemy2.x) && (_pacman.z + _cubeSize) >= (_enemy2.z) && (_pacman.z - _cubeSize) <= (_enemy2.z)) {
+    printf("collision enemy2 \n");
+    collision_enemy += 1;
     restart();
   }
 
-  if ((_pacman.x + 2.0 >= _enemy3.x) && (_pacman.x - 2.0 <= _enemy3.x) && (_pacman.z + 2.0) >= (_enemy3.z + 1.5f) && (_pacman.z - 2.0) <= (_enemy3.z + 1.5f)) {
-    printf("collision enemy 3 \n");
+  if ((_pacman.x + _cubeSize >= _enemy3.x) && (_pacman.x - _cubeSize <= _enemy3.x) && (_pacman.z + _cubeSize) >= (_enemy3.z) && (_pacman.z - _cubeSize) <= (_enemy3.z)) {
+    printf("collision enemy3 \n");
+    collision_enemy += 1;
     restart();
   }
 
-  /* Quand j'aurais fait les collisions avec les cubes je remplacerai les if par :
-            - un message qui affiche le score 
-            - soit un appel de la fonction restart() pour recommencer le jeu (si j'ai le temps) 
-                   ou un appel de la fonction quit_game() pour quitter le jeu sans une seconde chance
-    */
+  if (collision_enemy == 3) {
+    printf("Dommage vous avez perdu, votre score est : %d \n", score);
+    sortie();
+  }
+
+  if (score >= 400) {
+    printf("Félicitation, votre score est : %d \n", score);
+  }
+  
 
   
 
