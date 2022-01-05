@@ -1,5 +1,6 @@
-/* Dans cette version j'ajoute : 
-      - L'installation de deux bonus sur le plateau
+/* Dans cette version : 
+      - J'essaie de gérer la colllision avec les bonus (pas fonctionnel)
+      - J'essaie de régler la collision avec la nourriture (ça s'est amélioré mais c'est pas encore bon)
 */
 /*!\file window.c 
  * \brief Utilisation du raster DIY comme pipeline de rendu 3D. Cet
@@ -38,8 +39,8 @@ static surface_t * _cube2 = NULL;
 static float _cubeSize = 3.0f;
 
 static surface_t *_sphere = NULL;
-static surface_t *_sphere_recup1 = NULL;
-static surface_t *_sphere_recup2 = NULL;
+static surface_t *_sphere_bonus1 = NULL;
+static surface_t *_sphere_bonus2 = NULL;
 
 /* des variable d'états pour activer/désactiver des options de rendu */
 static int _use_tex = 1, _use_color = 1, _use_lighting = 1;
@@ -150,8 +151,8 @@ void init(void) {
   _cube   =   mk_cube();    
   _cube1  = mk_cube();
   _cube2  = mk_cube();
-  _sphere_recup1 = mk_sphere(10, 10);
-  _sphere_recup2 = mk_sphere(10, 10);
+  _sphere_bonus1 = mk_sphere(10, 10);
+  _sphere_bonus2 = mk_sphere(10, 10);
   _sphere =  mk_sphere(12, 6);
   
 
@@ -159,8 +160,8 @@ void init(void) {
   _cube->dcolor = b; 
   _cube1->dcolor = g; 
   _cube2->dcolor = e; 
-  _sphere_recup1->dcolor = p;
-  _sphere_recup2->dcolor = m;
+  _sphere_bonus1->dcolor = p;
+  _sphere_bonus2->dcolor = m;
   _sphere->dcolor = r;
   /* on leur rajoute la texture */
   id = get_texture_from_BMP("images/ghosts.bmp");
@@ -170,16 +171,16 @@ void init(void) {
   set_texture_id(  _cube1, id);
   set_texture_id(  _cube2, id);
   set_texture_id(  _sphere, id_sphere);
-  set_texture_id(  _sphere_recup1, id);
-  set_texture_id(  _sphere_recup2, id);
+  set_texture_id(  _sphere_bonus1, id);
+  set_texture_id(  _sphere_bonus2, id);
   /* si _use_tex != 0, on active l'utilisation de la texture */
   if(_use_tex) {
     enable_surface_option(  _cube, SO_USE_TEXTURE);
     enable_surface_option(  _cube1, SO_USE_TEXTURE);
     enable_surface_option(  _cube2, SO_USE_TEXTURE);
     enable_surface_option(  _sphere, SO_USE_TEXTURE);
-    enable_surface_option(  _sphere_recup1, SO_USE_TEXTURE);
-    enable_surface_option(  _sphere_recup2, SO_USE_TEXTURE);
+    enable_surface_option(  _sphere_bonus1, SO_USE_TEXTURE);
+    enable_surface_option(  _sphere_bonus2, SO_USE_TEXTURE);
   }
   /* si _use_lighting != 0, on active l'ombrage */
   if(_use_lighting) {
@@ -278,7 +279,7 @@ void draw(void) {
     lookAt(model_view_matrix, 0, 75, 0, 0, 0, 0, 0, 0, -1);
   else 
     /* On permet une vue isométrique */
-    lookAt(model_view_matrix, -8, 90, 20, 0, 0, 0, 0, 1, 0);
+    lookAt(model_view_matrix, -8, 90, 15, 0, 0, 0, 0, 1, 0);
 
 
   /*************************************************labyrinthe*******************************************/
@@ -301,7 +302,7 @@ void draw(void) {
         transform_n_rasterize(_sphere, nmv, projection_matrix);
 
         /* Détecter de la collision entre pacman et nos pièces */
-        if ((_pacman.x + 0.1 >= _cubeSize * j + cX) && (_pacman.x - 1.5 <= _cubeSize * j + cX) && (_pacman.z + 1.0) >= (_cubeSize * i + cZ) && (_pacman.z - 1.0) <= (_cubeSize * i + cZ)) {
+        if ((_pacman.x + 3.0 >= _cubeSize * j + cX) && (_pacman.x - 3.0 <= _cubeSize * j + cX) && (_pacman.z + 2.0) >= (_cubeSize * i + cZ - 4.0f) && (_pacman.z - 1.0) < (_cubeSize * i + cZ - 4.0f)) {
             /* Ça rentre dans la boucle et ça efface des pièces mais pas à la bonne position */ 
           _laby[i * _labyW + j] = 2 ;
           score += 1;
@@ -353,12 +354,12 @@ void draw(void) {
   memcpy(nmv, model_view_matrix, sizeof nmv);
   translate(nmv, _bonus1.x, _bonus1.y, _bonus1.z);
   scale(nmv, 1.0f, 1.0f, 1.0f);
-  transform_n_rasterize(_sphere_recup1, nmv, projection_matrix);
+  transform_n_rasterize(_sphere_bonus1, nmv, projection_matrix);
 
   memcpy(nmv, model_view_matrix, sizeof nmv);
   translate(nmv, _bonus2.x, _bonus2.y, _bonus2.z);
   scale(nmv, 0.7f, 0.7f, 0.7f);
-  transform_n_rasterize(_sphere_recup2, nmv, projection_matrix);
+  transform_n_rasterize(_sphere_bonus2, nmv, projection_matrix);
 
 
     /* Déplacement des fantômes selon le cas */
@@ -415,6 +416,12 @@ void draw(void) {
   if (score >= 400) {
     printf("Félicitation, votre score est : %d \n", score);
   }
+
+  /* Ajout de la condition de collision avec le onus */
+  if ((_pacman.x + 0.1 >= _bonus1.x) && (_pacman.x - 1.5 <= _bonus1.x) && (_pacman.z >= _bonus1.z) && (_pacman.z <= _bonus1.z)) {
+          printf("COLLISION BONUS 1");
+          score += 20;
+  }
   
 
   /* déclarer qu'on a changé des pixels du screen (en bas niveau) */
@@ -424,6 +431,7 @@ void draw(void) {
   a += 0.1f * 360.0f * dt;
 }
 
+/* La fonction qui nous permettra d'avoir une deuxième chance pour rejouer */
 void restart() {
   _pacman.x = -22.0f ;
   _pacman.y = 22.0f ;
@@ -528,14 +536,14 @@ void sortie(void) {
     _sphere = NULL;
   }
 
-  if (_sphere_recup1) {
-    free_surface(_sphere_recup1);
-    _sphere_recup1 = NULL;
+  if (_sphere_bonus1) {
+    free_surface(_sphere_bonus1);
+    _sphere_bonus1 = NULL;
   }
 
-  if (_sphere_recup2) {
-    free_surface(_sphere_recup2);
-    _sphere_recup2 = NULL;
+  if (_sphere_bonus2) {
+    free_surface(_sphere_bonus2);
+    _sphere_bonus2 = NULL;
   }
   /* libère tous les objets produits par GL4Dummies, ici
    * principalement les screen */
