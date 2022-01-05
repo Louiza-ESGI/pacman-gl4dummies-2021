@@ -11,10 +11,11 @@ Ce que j ai fait jusqu à présent :
     - Collision pacman avec les murs (à 40%, je galère)
     - Gérer le win et le lose 
     - Afficher le score
+    - Installer deux bonus en forme de sphère dans la scène
 
 Ce qu il reste à faire : 
     - Gérer les collisions entre les fantômes et les murs 
     - Changer de niveau une fois le score a atteint un certain chiffre, 
       et ainsi augmenter la vitesse des fantômes et leur intelligence 
-    - Créer des bonus à récupérer dans la scène et permettre au pacman d incrémenter ainsi son score
+    - Collision entre pacman et le bonus et incrémenter ainsi son score //récupération du bonus
 

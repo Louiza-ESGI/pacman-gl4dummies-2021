@@ -1,5 +1,5 @@
 /* Dans cette version j'ajoute : 
-      - L'affichage du score, en cas de lose ou de win
+      - L'installation de deux bonus sur le plateau
 */
 /*!\file window.c 
  * \brief Utilisation du raster DIY comme pipeline de rendu 3D. Cet
@@ -38,6 +38,8 @@ static surface_t * _cube2 = NULL;
 static float _cubeSize = 3.0f;
 
 static surface_t *_sphere = NULL;
+static surface_t *_sphere_recup1 = NULL;
+static surface_t *_sphere_recup2 = NULL;
 
 /* des variable d'états pour activer/désactiver des options de rendu */
 static int _use_tex = 1, _use_color = 1, _use_lighting = 1;
@@ -53,6 +55,8 @@ perso_t _enemy1 = {0.0f, -20.0f, -9.5f};
 perso_t _enemy2 = {4.0f, -20.0f, -9.5f};
 perso_t _enemy3 = {-4.0f, -20.0f, -9.5f};
 perso_t _pacman = {-22.0f, 22.0f, 22.0};
+perso_t _bonus1 = {-4.0f, -20.0, -20.0f};
+perso_t _bonus2 = {20.0f, 8.0, 14.2f};
 
 enum {
   VK_RIGHT = 0,
@@ -134,7 +138,7 @@ int main(int argc, char ** argv) {
 void init(void) {
   GLuint id;
   GLuint id_sphere;
-  vec4 r = {1, 0, 0, 1}, g = {0, 1, 0, 1}, b = {0, 0, 1, 1}, e = {1,0,0,0};
+  vec4 r = {1, 0, 0, 1}, g = {0, 1, 0, 1}, b = {0, 0, 1, 1}, e = {1,0,0,0}, p={0, 1, 0, 0}, m={0, 1, 1, 0};
   /* création d'un screen GL4Dummies (texture dans laquelle nous
    * pouvons dessiner) aux dimensions de la fenêtre.  IMPORTANT de
    * créer le screen avant d'utiliser les fonctions liées au
@@ -146,12 +150,17 @@ void init(void) {
   _cube   =   mk_cube();    
   _cube1  = mk_cube();
   _cube2  = mk_cube();
+  _sphere_recup1 = mk_sphere(10, 10);
+  _sphere_recup2 = mk_sphere(10, 10);
   _sphere =  mk_sphere(12, 6);
+  
 
   /* on change la couleur */
   _cube->dcolor = b; 
   _cube1->dcolor = g; 
   _cube2->dcolor = e; 
+  _sphere_recup1->dcolor = p;
+  _sphere_recup2->dcolor = m;
   _sphere->dcolor = r;
   /* on leur rajoute la texture */
   id = get_texture_from_BMP("images/ghosts.bmp");
@@ -161,12 +170,16 @@ void init(void) {
   set_texture_id(  _cube1, id);
   set_texture_id(  _cube2, id);
   set_texture_id(  _sphere, id_sphere);
+  set_texture_id(  _sphere_recup1, id);
+  set_texture_id(  _sphere_recup2, id);
   /* si _use_tex != 0, on active l'utilisation de la texture */
   if(_use_tex) {
     enable_surface_option(  _cube, SO_USE_TEXTURE);
     enable_surface_option(  _cube1, SO_USE_TEXTURE);
     enable_surface_option(  _cube2, SO_USE_TEXTURE);
     enable_surface_option(  _sphere, SO_USE_TEXTURE);
+    enable_surface_option(  _sphere_recup1, SO_USE_TEXTURE);
+    enable_surface_option(  _sphere_recup2, SO_USE_TEXTURE);
   }
   /* si _use_lighting != 0, on active l'ombrage */
   if(_use_lighting) {
@@ -336,6 +349,18 @@ void draw(void) {
   transform_n_rasterize(_cube, nmv, projection_matrix);
 
 
+  /* on dessine les perso _enemy*/
+  memcpy(nmv, model_view_matrix, sizeof nmv);
+  translate(nmv, _bonus1.x, _bonus1.y, _bonus1.z);
+  scale(nmv, 1.0f, 1.0f, 1.0f);
+  transform_n_rasterize(_sphere_recup1, nmv, projection_matrix);
+
+  memcpy(nmv, model_view_matrix, sizeof nmv);
+  translate(nmv, _bonus2.x, _bonus2.y, _bonus2.z);
+  scale(nmv, 0.7f, 0.7f, 0.7f);
+  transform_n_rasterize(_sphere_recup2, nmv, projection_matrix);
+
+
     /* Déplacement des fantômes selon le cas */
   if (move_enemy1 == 0) _enemy1.z += 0.05f; /*vers le bas */
   if (move_enemy1 == 1) _enemy1.x -= 0.05f; /*vers la gauche */
@@ -390,8 +415,6 @@ void draw(void) {
   if (score >= 400) {
     printf("Félicitation, votre score est : %d \n", score);
   }
-  
-
   
 
   /* déclarer qu'on a changé des pixels du screen (en bas niveau) */
@@ -505,6 +528,15 @@ void sortie(void) {
     _sphere = NULL;
   }
 
+  if (_sphere_recup1) {
+    free_surface(_sphere_recup1);
+    _sphere_recup1 = NULL;
+  }
+
+  if (_sphere_recup2) {
+    free_surface(_sphere_recup2);
+    _sphere_recup2 = NULL;
+  }
   /* libère tous les objets produits par GL4Dummies, ici
    * principalement les screen */
   gl4duClean(GL4DU_ALL);
